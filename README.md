@@ -12,6 +12,10 @@
 
 ```text
 zsb_agent/
+├── README.md                    # 安装、运行、备份与部署说明
+├── LICENSE
+├── .gitignore                   # 排除 node_modules / dist / target / build / .env
+│
 ├── agent_frontend/              # 前端：React + TypeScript + Vite
 │   ├── public/                  # 静态资源（favicon、应用图标、webmanifest）
 │   ├── src/
@@ -21,12 +25,17 @@ zsb_agent/
 │   │   └── styles/              # 全局样式
 │   ├── docs/API.md              # 接口约定与口径说明
 │   └── index.html
-└── agent_backend/               # 后端：Spring Boot 3 + PostgreSQL + Redis
-    ├── src/main/java/.../       # auth / web / school / analysis / score / history / chat
-    ├── src/main/resources/
-    │   ├── application.yaml     # 端口、数据源、模型、JWT、CORS、上传目录
-    │   └── system_prompt.txt    # 问答系统提示词
-    └── upload/                  # 运行时上传目录（不入库）
+│
+├── agent_backend/               # 后端：Spring Boot 3 + PostgreSQL + Redis
+│   ├── pom.xml
+│   ├── src/main/java/.../       # auth / web / school / analysis / score / history / chat
+│   ├── src/main/resources/
+│   │   ├── application.yaml     # 端口、数据源、模型、JWT、CORS、上传目录
+│   │   └── system_prompt.txt    # 问答系统提示词
+│   └── upload/                  # 运行时上传目录（不入库）
+│
+└── db/backup/
+    └── zsb_agent_20261230.sql   # 测试数据库快照（结构 + 全量数据，含账号），用来自建本地库
 ```
 
 ## 环境要求
@@ -79,20 +88,30 @@ npm run build      # 生产：产物在 dist/
 | `VITE_MEDIA_BASE_URL` | 静态资源根地址，留空自动取上面地址去掉 `/api` |
 | `VITE_API_PROXY_TARGET` | 仅开发期 `/api` 代理目标，默认 `http://localhost:8080` |
 
-## 数据库备份
+## 测试数据库
 
-`db/backup/zsb_agent_20261230.sql` 是库 `zsb_agent` 的结构 + 数据快照（PostgreSQL 17，7 张表）。
+`db/backup/zsb_agent_20261230.sql` 是 `zsb_agent` 库的**完整快照**（PostgreSQL 17，7 张表 5661 行），给开发者本地起库、跑通全流程用，不必自己造数据。
 
-- 含 `app_enrollment`（3543 条录取数据）、`app_school`（46 所院校）、`app_mapping`（2029 条专业对照）、`app_province`。
-- `app_user` / `app_chat_session` / `app_user_settings` **只有表结构，不含账号与聊天数据**（仓库公开，密码哈希与聊天记录不入库）。
-- 恢复：
+| 表 | 行数 | 说明 |
+| --- | --- | --- |
+| `app_enrollment` | 3543 | 各院校专业招生计划、最高/最低/平均分、学费、校区 |
+| `app_mapping` | 2029 | 专科专业与本科专业对照 |
+| `app_school` | 46 | 院校基础信息 |
+| `app_province` | 1 | 省份与科目组配置 |
+| `app_user` | 2 | 账号（含密码哈希，管理员 + 普通用户各一） |
+| `app_chat_session` | 1 | 一条历史会话 |
+| `app_user_settings` | 1 | 用户偏好 |
+
+恢复：
 
 ```bash
 createdb -U postgres zsb_agent
 psql -U postgres -d zsb_agent -f db/backup/zsb_agent_20261230.sql
 ```
 
-脚本假定目标库为空，且会在末尾校准各序列当前值；重复执行需先 DROP 对应表。
+脚本自带 `CREATE SEQUENCE` 与末尾 `setval`，序列值与原库一致（`app_enrollment_id_seq=10629`、`app_school_id_seq=46`），恢复后继续新增记录不会主键冲突。假定目标库为空，重复执行需先 DROP 对应表。
+
+> 这份快照含真实账号哈希与聊天内容，仅用于本地开发和测试环境，别拿去当生产库或对外发布。
 
 ## 部署要点
 
