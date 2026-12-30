@@ -1,0 +1,12 @@
+# GitHub 语言统计口径（Linguist）
+# 数据快照、第三方静态资源、文档不参与语言占比统计，
+# 否则 1.4MB 的 SQL 备份会把前端比例挤没。
+
+db/backup/*.sql           linguist-generated=true
+agent_frontend/public/*   linguist-vendored=true
+agent_frontend/docs/*     linguist-documentation=true
+LICENSE                   linguist-documentation=true
+
+# 前端 React 代码统一归到 TypeScript / JavaScript 名下
+*.tsx                     linguist-language=TypeScript
+*.jsx                     linguist-language=JavaScript
