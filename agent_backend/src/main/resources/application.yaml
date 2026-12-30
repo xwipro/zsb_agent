@@ -1,0 +1,104 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: agent_backend
+
+  datasource:
+    # 本机 PostgreSQL：默认 localhost，部署时用 DB_URL / DB_USERNAME / DB_PASSWORD 覆盖
+    # 密码不写默认值，靠环境变量或同目录 .env 提供（仓库里不含任何凭据）
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/zsb_agent}
+    username: ${DB_USERNAME:postgres}
+    password: ${DB_PASSWORD:}
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      maximum-pool-size: 8
+      connection-timeout: 8000
+
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: update
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: Asia/Shanghai
+
+  data:
+    redis:
+      # 本机 Windows 版 Redis，装在项目 redis 目录，启动见 redis\start-redis.cmd
+      host: ${REDIS_HOST:127.0.0.1}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+      timeout: 2s
+
+  jackson:
+    default-property-inclusion: non_null
+
+  servlet:
+    multipart:
+      max-file-size: 3MB
+      max-request-size: 4MB
+
+langchain4j:
+  open-ai:
+    chat-model:
+      base-url: https://open.bigmodel.cn/api/paas/v4
+      api-key: ${API_KEY:}
+      model-name: ${MODEL_NAME:GLM-5.3-Flash}
+      temperature: 0.2
+      timeout: 90s
+      # 分档只调一次、不重试：重试叠满会把一次分析拖到 4 分钟以上，宁可快速回退到规则分档
+      max-retries: 0
+    streaming-chat-model:
+      base-url: https://open.bigmodel.cn/api/paas/v4
+      api-key: ${API_KEY:}
+      model-name: ${MODEL_NAME:GLM-5.3-Flash}
+      temperature: 0.3
+
+app:
+  # 分析用的基准年：0 = 自动取库里最新年份；写死某一年就只用那年及更早的数据（临时切年份用）
+  analysis:
+    base-year: ${ANALYSIS_BASE_YEAR:0}
+  jwt:
+    secret: ${JWT_SECRET:zsb-agent-2026-jwt-secret-key-for-hs256-signing-please-change}
+    expire-hours: 12
+    issuer: zsb-agent
+  # 登录频率限制：同 IP、同账号各算一份，一分钟 per-minute 次；超限锁定 base 秒起，每次翻倍，封顶 max
+  # 计数、锁定、连续撞的轮数全在 Redis，各自带 TTL，没有表也没有清理任务
+  login-limit:
+    per-minute: ${LOGIN_PER_MINUTE:10}
+    base-lock-seconds: 180
+    max-lock-seconds: 3600
+    level-reset-hours: 24
+
+  auth:
+    seed-username: ${SEED_USERNAME:admin}
+    seed-password: ${SEED_PASSWORD:}
+    seed-display-name: 同学
+    seed-email: ${SEED_EMAIL:}
+    # 验证码有效期与重发间隔都是 150 秒：到期自动删，间隔内服务端直接挡
+    reset-code-ttl-seconds: ${RESET_CODE_TTL:150}
+    reset-resend-seconds: ${RESET_RESEND:150}
+    # 生产语义：验证码只走邮件，不回显给前端；本机调试要凭空看码就把这里改 true
+    return-reset-code: ${RETURN_RESET_CODE:false}
+  # 邮件下发验证码；host 留空则自动降级为日志模式
+  mail:
+    host: ${MAIL_HOST:}
+    port: ${MAIL_PORT:465}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    from: ${MAIL_FROM:}
+    ssl: true
+  cors:
+    # 前端页面与后端分开部署（nginx 只发静态、jar 自己一个端口）时，这里是浏览器真实 Origin
+    # 部署到别的 IP/端口就覆盖 CORS_ORIGINS，用逗号分隔；支持通配，例：http://192.168.143.*:[*]
+    allowed-origins: ${CORS_ORIGINS:http://localhost:5173,http://127.0.0.1:5173,http://192.168.143.128:11454,http://192.168.143.128}
+  # 头像等上传文件的落盘目录，对外映射成 /upload/**；数据库只存相对路径
+  upload-dir: ${UPLOAD_DIR:./upload}
+
+logging:
+  level:
+    root: info
+    org.aiagent.zsb: info

@@ -1,0 +1,23 @@
+# 一分一档（成绩分段统计表）官方发布地址
+# 原则：只收官方域名（省教育考试院 / 省教育厅 / gov.cn / edu.cn），不放第三方整理版；
+# 每年成绩公布后官方一般只发一条公告，公告里按「理工农医类 / 非理工农医类 / 英语类 / 艺体类 / 退役士兵」分表。
+# 新增省份照抄这段结构即可，tables 按年份倒序写，year 必须是纯数字。
+provinces:
+  四川省:
+    # code 只用来给本地缓存的 PDF 起个 ASCII 文件名（upload/score-rank/SC-2026.pdf）
+    code: SC
+    authority: 四川省教育考试院
+    homepage: https://www.sceea.cn/
+    # 官方「普通高校专升本」成绩分段统计表所在公告入口（每年 4 月下旬发布）
+    noticeHint: 进入官网后在「普通专升本」栏目找「成绩分段统计表」
+    tables:
+      - year: 2026
+        title: 四川省2026年普通高校专升本成绩分段统计表
+        url: https://www.sceea.cn/Html/202604/Newsdetail_4778.html
+        published: "2026-04-27"
+        categories: [理工农医类, 非理工农医类, 英语类, 艺体类, 退役大学生士兵]
+      - year: 2025
+        title: 四川省2025年普通高校专升本成绩分段统计表
+        url: https://www.sceea.cn/Html/202504/Newsdetail_4246.html
+        published: "2025-04-27"
+        categories: [理工农医类, 非理工农医类, 英语类, 艺体类, 退役大学生士兵]
