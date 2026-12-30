@@ -79,6 +79,21 @@ npm run build      # 生产：产物在 dist/
 | `VITE_MEDIA_BASE_URL` | 静态资源根地址，留空自动取上面地址去掉 `/api` |
 | `VITE_API_PROXY_TARGET` | 仅开发期 `/api` 代理目标，默认 `http://localhost:8080` |
 
+## 数据库备份
+
+`db/backup/zsb_agent_20261230.sql` 是库 `zsb_agent` 的结构 + 数据快照（PostgreSQL 17，7 张表）。
+
+- 含 `app_enrollment`（3543 条录取数据）、`app_school`（46 所院校）、`app_mapping`（2029 条专业对照）、`app_province`。
+- `app_user` / `app_chat_session` / `app_user_settings` **只有表结构，不含账号与聊天数据**（仓库公开，密码哈希与聊天记录不入库）。
+- 恢复：
+
+```bash
+createdb -U postgres zsb_agent
+psql -U postgres -d zsb_agent -f db/backup/zsb_agent_20261230.sql
+```
+
+脚本假定目标库为空，且会在末尾校准各序列当前值；重复执行需先 DROP 对应表。
+
 ## 部署要点
 
 - 前端只发静态文件，交给 nginx 托管，站点根目录指向 `dist/` 的拷贝。

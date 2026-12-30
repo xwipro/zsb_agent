@@ -10,6 +10,10 @@ build/
 **/.env
 **/.env.*
 
+# 数据库备份：全量版含账号与聊天数据，只留本地，仓库只放脱敏版
+db/backup/*_full.sql
+db/backup/*_full.dump
+
 # 运行时数据：上传文件、本地缓存、抓数脚本产物
 agent_backend/upload/
 upload/
